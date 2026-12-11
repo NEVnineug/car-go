@@ -32,12 +32,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v5
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build site
+        # Збірка з префіксом репозиторію (/car-go), бо Pages віддає сайт не з кореня домену
+        run: node src/build.js
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          OUT_DIR: _site
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Upload entire repository
-          path: '.'
+          path: '_site'
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5

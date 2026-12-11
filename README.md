@@ -56,6 +56,10 @@ python3 tools/optimize-images.py <папка-з-оригіналами> assets/i
 
 ## Деплой
 
+**Превʼю на GitHub Pages:** кожен пуш у гілку `claude/intelligent-bell-0iiglt` збирає сайт workflow-ом `.github/workflows/static.yml` (`BASE_PATH=/car-go`, вихід у `_site/`) і публікує на https://nevnineug.github.io/car-go/. Ця копія закрита від індексації (`noindex`), канонічні URL ведуть на car-go.school. PHP на Pages немає, тому форми там показують запасний варіант з телефоном і месенджерами.
+
+**Робочий сайт:**
+
 Підходить будь-який хостинг з Apache і PHP (як нинішній). Скопіюйте вміст `dist/` у корінь сайту. `.htaccess` уже налаштовує HTTPS, кешування, стиснення і сторінку 404.
 
 ## Що варто перевірити власнику

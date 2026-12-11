@@ -6,7 +6,20 @@ const { page } = require('./layout');
 const pages = require('./pages')();
 
 const ROOT = path.resolve(__dirname, '..');
-const OUT = path.join(ROOT, 'dist');
+// OUT_DIR — куди збирати (типово dist/). BASE_PATH — префікс, якщо сайт живе не в корені домену
+// (напр. GitHub Pages: BASE_PATH=/car-go). Така збірка позначається noindex, канонічні URL лишаються на car-go.school.
+const OUT = path.resolve(ROOT, process.env.OUT_DIR || 'dist');
+const BASE = (process.env.BASE_PATH || '').replace(/\/+$/, '');
+
+// Додає BASE до кореневих шляхів у href/src/srcset/action та в конфігу CARGO.
+function rebase(html) {
+  if (!BASE) return html;
+  return html
+    .replace(/(\s(?:href|src|action|poster)=")\/(?!\/)/g, `$1${BASE}/`)
+    .replace(/(\ssrcset=")([^"]*)"/g, (m, a, v) => a + v.replace(/(^|,\s*)\/(?!\/)/g, `$1${BASE}/`) + '"')
+    .replace(/("endpoint":")\//, `$1${BASE}/`)
+    .replace('<head>', '<head>\n<meta name="robots" content="noindex">');
+}
 
 function rm(dir) { fs.rmSync(dir, { recursive: true, force: true }); }
 function copy(src, dst) {
@@ -29,7 +42,7 @@ const seen = new Set();
 for (const p of pages) {
   if (seen.has(p.path)) throw new Error('Duplicate path ' + p.path);
   seen.add(p.path);
-  const html = minify(page(p));
+  const html = rebase(minify(page(p)));
   const file = p.file ? path.join(OUT, p.file) : path.join(OUT, p.path, 'index.html');
   write(file, html);
 }
@@ -42,11 +55,11 @@ const urls = pages.filter((p) => !p.meta.noindex).map((p) => `  <url><loc>${D.si
 write(path.join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
 write(path.join(OUT, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${D.site.url}/sitemap.xml\n`);
 write(path.join(OUT, 'site.webmanifest'), JSON.stringify({
-  name: 'Автошкола CarGo', short_name: 'CarGo', lang: 'uk', start_url: '/', display: 'browser', background_color: '#101723', theme_color: '#101723',
-  icons: [{ src: '/assets/img/brand/icon-192x192.png', sizes: '192x192', type: 'image/png' }],
+  name: 'Автошкола CarGo', short_name: 'CarGo', lang: 'uk', start_url: BASE + '/', display: 'browser', background_color: '#101723', theme_color: '#101723',
+  icons: [{ src: BASE + '/assets/img/brand/icon-192x192.png', sizes: '192x192', type: 'image/png' }],
 }, null, 2));
 write(path.join(OUT, '.htaccess'), `# Apache (поточний хостинг car-go.school)
-ErrorDocument 404 /404.html
+ErrorDocument 404 ${BASE}/404.html
 Options -Indexes
 DirectoryIndex index.html index.php
 <IfModule mod_deflate.c>
